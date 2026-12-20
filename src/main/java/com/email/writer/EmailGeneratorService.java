@@ -1,6 +1,5 @@
 package com.email.writer;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,12 +11,18 @@ public class EmailGeneratorService {
 
     private final WebClient webClient;
     private final String apiKey;
+    private final String model;
+    private final ObjectMapper objectMapper;
 
     public EmailGeneratorService(WebClient.Builder webClientBuilder,
                                  @Value("${gemini.api.url}") String baseUrl,
-                                 @Value("${gemini.api.key}") String geminiApiKey) {
+                                 @Value("${gemini.api.key}") String geminiApiKey,
+                                 @Value("${gemini.api.model:gemini-3.5-flash-lite}") String model,
+                                 ObjectMapper objectMapper) {
         this.webClient = webClientBuilder.baseUrl(baseUrl).build();
         this.apiKey = geminiApiKey;
+        this.model = model;
+        this.objectMapper = objectMapper;
     }
 
     public String generateEmailReply(EmailRequest emailRequest) {
@@ -25,28 +30,19 @@ public class EmailGeneratorService {
         // build prompt
         String prompt = buildPrompt(emailRequest);
 
-        // prepare raw JSON body
-        String requestBody = String.format("""
-                {
-                    "contents": [
-                      {
-                        "parts": [
-                          {
-                            "text": "%s"
-                          }
-                        ]
-                      }
-                    ]
-                }""", prompt);
-
-        // (API request code ) // Send Request
+        var requestBody = java.util.Map.of(
+                "contents", java.util.List.of(
+                        java.util.Map.of(
+                                "parts", java.util.List.of(java.util.Map.of("text", prompt))
+                        )
+                )
+        );
 
         String response = webClient.post()
                 .uri(uriBuilder -> uriBuilder
-                        .path("/v1beta/models/gemini-2.5-flash:generateContent")
-                        .build())
-                .header("x-goog-api-key",apiKey)
-                .header("Content-Type" , "application/json")
+                        .path("/v1beta/models/{model}:generateContent")
+                        .build(model))
+                .header("x-goog-api-key", apiKey)
                 .bodyValue(requestBody)
                 .retrieve()
                 .bodyToMono(String.class)
@@ -62,16 +58,18 @@ public class EmailGeneratorService {
 
 
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            JsonNode root = mapper.readTree(response);
-            return root.path("candidates")
-                    .get(0)
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode candidates = root.path("candidates");
+            if (!candidates.isArray() || candidates.isEmpty()) {
+                throw new IllegalStateException("Gemini response did not contain any candidates: " + response);
+            }
+            return candidates.get(0)
                     .path("content")
-                    .path("parts")      // json navigation
+                    .path("parts")
                     .get(0)
                     .path("text")
                     .asText();
-        } catch (JsonProcessingException e) {
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new RuntimeException(e);
         }
 
