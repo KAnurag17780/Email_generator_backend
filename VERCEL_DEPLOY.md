@@ -8,7 +8,7 @@ This branch packages the Spring Boot service as a Docker image for Vercel's Cont
    - `GEMINI_API_KEY`: a newly created Gemini API key. Do not commit it in `application.properties`.
    - `CORS_ALLOWED_ORIGINS`: `https://email-generator-frontend-xi.vercel.app`. Use only the origin, with no path or trailing slash. For more than one origin, separate the origins with commas. For local Vite development, use `http://localhost:5173`.
    - `GEMINI_API_MODEL` is optional; the default is `gemini-3.5-flash-lite`.
-4. Leave the backend framework preset as Container. Vercel detects the root `Dockerfile` and routes requests to the container on port 80.
+4. Set the backend root directory to the repository root. `vercel.json` explicitly selects the Container preset, and Vercel builds the root `Dockerfile` and routes requests to the container on port 80.
 5. In the already-deployed Vite frontend project, set `VITE_API_BASE_URL` to the backend deployment origin, for example `https://your-backend.vercel.app` (no trailing slash), then redeploy the frontend. It calls `${VITE_API_BASE_URL}/api/email/generate`.
 6. Set the backend project's `CORS_ALLOWED_ORIGINS` to `https://email-generator-frontend-xi.vercel.app` and redeploy the backend. If you use preview deployments, add their exact origin too, or use a carefully scoped Vercel preview domain pattern.
 7. Call `POST https://<your-backend-domain>/api/email/generate` with JSON such as:
