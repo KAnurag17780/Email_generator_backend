@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("api/email")
 @AllArgsConstructor
-@CrossOrigin(origins = "*" )
+@CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:5173}")
 public class EmailGeneratorController {
 
     final EmailGeneratorService emailGeneratorService;
