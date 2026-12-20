@@ -1,206 +1,120 @@
-# 📧 AI Email Reply Generator
+# AI Email Reply Generator
 
-An AI-powered full-stack application that automatically generates contextual email replies using **Google Gemini AI**. The project combines a **Spring Boot REST API**, a **React.js web application**, and a **Chrome Extension** that integrates directly with Gmail, allowing users to generate professional and personalized email responses in seconds.
+**Live demo:** [Open the Email Reply Generator](https://email-generator-frontend-xi.vercel.app/)
 
----
+An AI-assisted email drafting app. The React and Vite frontend sends email text and a selected tone to a Spring Boot API. The backend asks Google Gemini to draft a reply and returns the generated text to the frontend.
 
-## 🚀 Features
+## Features
 
-- 🤖 AI-powered contextual email reply generation using **Google Gemini API**
-- 🎯 Multiple response tones (Professional, Casual, Friendly, Formal, etc.)
-- 🌐 React-based web application for email drafting
-- 📧 Chrome Extension with seamless Gmail integration
-- ⚡ Real-time AI-generated responses
-- 📋 One-click copy-to-clipboard functionality
-- 🔗 RESTful backend built with Spring Boot
-- 📱 Responsive and user-friendly interface
+- Generate a reply from pasted email text.
+- Choose Professional, Casual, Friendly, or None for the tone.
+- Try sample emails, edit the draft, regenerate it, and copy it.
+- Use the same generation feature through a REST API.
 
----
+## Repositories and architecture
 
-## 🛠 Tech Stack
+- **Backend:** [Email_generator_backend](https://github.com/KAnurag17780/Email_generator_backend) — Java 21 and Spring Boot REST API.
+- **Frontend:** [Email_generator_frontend](https://github.com/KAnurag17780/Email_generator_frontend) — React and Vite single-page app.
+- **Live frontend:** [email-generator-frontend-xi.vercel.app](https://email-generator-frontend-xi.vercel.app/)
 
-### Frontend
-- React.js
-- Vite
-- JavaScript
-- CSS
+```text
+Browser (React + Vite)
+        │ POST /api/email/generate
+        ▼
+Spring Boot API ── request ──► Gemini API
+        ▲                         │
+        └──── generated reply ────┘
+```
+
+The browser calls the Spring Boot backend. The Gemini API key stays on the backend and must not be added to frontend configuration.
+
+## Tech stack
+
+- **Backend:** Java 21, Spring Boot 3.5, Spring Web, Spring WebFlux `WebClient`, Jackson, Lombok, Maven
+- **Frontend:** React 18, Vite 7, JavaScript, Axios, CSS
+- **AI:** Google Gemini API; the backend defaults to `gemini-3.5-flash-lite`
+- **Hosting:** Vercel frontend and Vercel Container Runtime backend
+
+## Run locally
 
 ### Backend
-- Java
-- Spring Boot
-- Spring Web
-- WebClient
-- Lombok
 
-### AI
-- Google Gemini API
+From the backend repository root, set the Gemini configuration in PowerShell and start Spring Boot:
 
-### Browser Extension
-- Chrome Extension API
-- JavaScript
-- HTML
-- CSS
-
----
-
-## 🏗️ System Architecture
-
-```
-                Gmail / Web Application
-                         │
-                         ▼
-        React UI / Chrome Extension
-                         │
-                   REST API Request
-                         │
-                         ▼
-              Spring Boot Backend
-                         │
-                         ▼
-               Google Gemini API
-                         │
-                         ▼
-             AI Generated Email Reply
+```powershell
+$env:GEMINI_API_URL = "https://generativelanguage.googleapis.com"
+$env:GEMINI_API_KEY = "your-gemini-api-key"
+$env:GEMINI_API_MODEL = "gemini-3.5-flash-lite"
+.\mvnw.cmd spring-boot:run
 ```
 
----
+The API listens on `http://localhost:8080` by default.
 
-## ✨ How It Works
+### Frontend
 
-1. Enter or select the email content.
-2. Choose the desired reply tone.
-3. The request is sent to the Spring Boot backend.
-4. The backend communicates with the Google Gemini API.
-5. Gemini generates a contextual reply.
-6. The generated response is displayed instantly and can be copied or inserted directly into Gmail through the Chrome Extension.
+In a second terminal, open the frontend repository and run:
 
----
-
-## ⚙️ Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/your-username/ai-email-reply-generator.git
-cd ai-email-reply-generator
-```
-
-### 2. Backend Setup
-
-```bash
-cd Backend
-```
-
-Configure your `application.properties`:
-
-```properties
-gemini.api.key=YOUR_GEMINI_API_KEY
-```
-
-Run the application:
-
-```bash
-./mvnw spring-boot:run
-```
-
-The backend will run on:
-
-```
-http://localhost:8080
-```
-
----
-
-### 3. Frontend Setup
-
-```bash
-cd Frontend
-npm install
+```powershell
+cd path\to\EmailGenerator\email_generator
+npm ci
+$env:VITE_API_BASE_URL = "http://localhost:8080"
 npm run dev
 ```
 
-The frontend will run on:
+Open the Vite URL shown in the terminal, usually `http://localhost:5173`.
 
-```
-http://localhost:5173
-```
+## API
 
----
+### Generate a reply
 
-### 4. Chrome Extension Setup
-
-1. Open Chrome.
-2. Navigate to:
-
-```
-chrome://extensions
-```
-
-3. Enable **Developer Mode**.
-4. Click **Load unpacked**.
-5. Select the Chrome Extension folder.
-
-The extension is now ready to use inside Gmail.
-
----
-
-## 📌 API Endpoint
-
-### Generate Email Reply
-
-**POST**
-
-```
+```http
 POST /api/email/generate
+Content-Type: application/json
 ```
 
-### Request
+Request body:
 
 ```json
 {
   "emailContent": "Can we schedule a meeting tomorrow?",
-  "tone": "Professional"
+  "tone": "professional"
 }
 ```
 
-### Response
+The response body is the generated reply as plain text, for example:
 
-```json
-{
-  "reply": "Thank you for reaching out. I'd be happy to schedule a meeting tomorrow. Please let me know a convenient time."
-}
+```text
+Thank you for reaching out. I would be happy to schedule a meeting tomorrow. Please let me know what time works best for you.
 ```
 
----
+The deployed backend endpoint is:
 
-## 🎯 Key Highlights
+```text
+https://emailgeneratorbackend.vercel.app/api/email/generate
+```
 
-- Integrated **Google Gemini AI** for intelligent, context-aware email generation.
-- Developed a **Spring Boot REST API** using **WebClient** for efficient AI communication.
-- Built a responsive **React.js** frontend with customizable reply tones.
-- Created a **Chrome Extension** that injects an **AI Reply** button directly into Gmail for a seamless user experience.
-- Enabled users to generate and insert professional email replies without leaving the Gmail interface.
+The backend root URL has no page, so a 404 at `/` is expected.
 
----
+## Deployment
 
-## 🔮 Future Enhancements
+The frontend and backend are separate Vercel projects.
 
-- Email summarization
-- Multi-language reply generation
-- Custom AI prompts
-- Conversation history
-- Outlook integration
-- User authentication
-- Saved reply templates
+### Frontend
 
----
+- Connect the frontend repository and deploy the `deploy/render-setup` branch.
+- Use the Vite preset, build command `npm run build`, and output directory `dist`.
+- Set `VITE_API_BASE_URL` to `https://emailgeneratorbackend.vercel.app` for Production and Preview. This URL is public browser configuration, so store it as **Config**, not Secret.
+- Redeploy after changing this variable; Vite embeds it at build time.
 
-## 👨‍💻 Author
+### Backend
 
-**Anurag Kumar**
+- Deploy the `vercel-container` branch of the backend repository, which contains the root Dockerfile.
+- Set `GEMINI_API_KEY` as a backend Secret.
+- Set `CORS_ALLOWED_ORIGINS` to `https://email-generator-frontend-xi.vercel.app`.
+- The Docker image listens on port 80 by default and supports a runtime `PORT` value.
 
-- Full Stack Developer
-- Java & Spring Boot Developer
-- AI & Machine Learning Enthusiast
+See [ProjectSummary.md](ProjectSummary.md) for the fuller component and deployment summary.
 
----
+## Scope note
+
+The supplied project description also mentions a Chrome Extension for Gmail. No extension manifest or extension source was present in the backend or frontend directories checked for these docs, so Gmail integration is not listed as an implemented feature here.
